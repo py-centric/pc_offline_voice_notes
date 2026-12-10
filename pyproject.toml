@@ -19,6 +19,9 @@ build-backend = "hatchling.build"
 [tool.hatch.build.targets.wheel]
 packages = ["src/pc_offline_voice_notes"]
 
+[project.scripts]
+pc-notes = "pc_offline_voice_notes.cli:main"
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

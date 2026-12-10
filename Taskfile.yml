@@ -17,7 +17,8 @@ tasks:
       - uv run pytest --cov=src --cov-branch --cov-report=term-missing --cov-fail-under=90
   audit:
     cmds:
-      - python3 -c "import pathlib; bad=[str(p) for p in pathlib.Path('.').rglob('*') if p.is_file() and p.suffix in ('.py','.md','.toml','.yml','.html','.json') and ('\u2014' in p.read_text(errors='ignore') or '\u2013' in p.read_text(errors='ignore'))]; assert not bad, bad; print('OK: 0 em/en-dashes')"
+      - |
+        python3 -c "import pathlib; bad=[str(p) for p in pathlib.Path('.').rglob('*') if p.is_file() and '.venv' not in p.parts and p.suffix in ('.py','.md','.toml','.yml','.html','.json') and ('\u2014' in p.read_text(errors='ignore') or '\u2013' in p.read_text(errors='ignore'))]; assert not bad, bad; print('OK: 0 em/en-dashes')"
   clean:
     cmds:
       - rm -rf .pytest_cache .ruff_cache .coverage htmlcov

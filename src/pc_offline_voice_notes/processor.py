@@ -54,3 +54,7 @@ class VoiceProcessor:
         """Retry all failed notes."""
         failed_notes = self.storage.get_by_status(NoteStatus.FAILED)
         return self.process_batch(failed_notes)
+
+    def search_notes(self, query: str, tag: str | None = None) -> list[Note]:
+        """Search notes using the storage layer's search method."""
+        return self.storage.search_notes(query, tag)

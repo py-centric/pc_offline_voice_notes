@@ -1,6 +1,6 @@
 """Data models for voice notes."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from uuid import uuid4
@@ -26,6 +26,7 @@ class Note:
     created_at: datetime
     updated_at: datetime
     duration_seconds: float = 0.0
+    tags: set[str] = field(default_factory=set)
 
     @classmethod
     def create(cls, title: str, content: str = "") -> "Note":
