@@ -1,5 +1,8 @@
 """Voice processing logic."""
 
+from __future__ import annotations
+
+from .cip_bridge import CIPBridge
 from .models import Note, NoteStatus
 from .storage import NoteStorage
 
@@ -7,8 +10,21 @@ from .storage import NoteStorage
 class VoiceProcessor:
     """Processes voice notes through various stages."""
 
-    def __init__(self, storage: NoteStorage) -> None:
+    def __init__(
+        self,
+        storage: NoteStorage,
+        *,
+        whisper_model: str = "base",
+        kokoro_voice: str = "af_bella",
+        kokoro_speed: float = 1.0,
+    ) -> None:
         self.storage = storage
+        self.bridge = CIPBridge(
+            storage,
+            whisper_model=whisper_model,
+            kokoro_voice=kokoro_voice,
+            kokoro_speed=kokoro_speed,
+        )
 
     def process_note(self, note: Note) -> Note:
         """Process a note through the pipeline."""
@@ -58,3 +74,15 @@ class VoiceProcessor:
     def search_notes(self, query: str, tag: str | None = None) -> list[Note]:
         """Search notes using the storage layer's search method."""
         return self.storage.search_notes(query, tag)
+
+    def cip_transcribe(self, note: Note) -> Note:
+        """Transcribe a note using the CIP bridge (Whisper STT)."""
+        return self.bridge.transcribe_note(note)
+
+    def cip_synthesize(self, note: Note, output_path: str | None = None) -> Note:
+        """Synthesize speech from a note using the CIP bridge (Kokoro TTS)."""
+        return self.bridge.synthesize_note(note, output_path)
+
+    def cip_pipeline(self, note: Note) -> Note:
+        """Run the full CIP pipeline: transcribe then synthesize."""
+        return self.bridge.process_pipeline(note)

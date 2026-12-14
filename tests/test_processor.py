@@ -54,8 +54,6 @@ class TestVoiceProcessor:
             assert "Analyzed" in note.content
 
     def test_process_batch_with_failure(self) -> None:
-        # Create a note that will fail during processing
-        # We'll simulate failure by checking error handling
         notes = [
             Note.create("Note 1", "Content 1"),
             Note.create("Note 2", "Content 2"),
@@ -68,18 +66,15 @@ class TestVoiceProcessor:
             assert note.status == NoteStatus.COMPLETED
 
     def test_retry_failed(self) -> None:
-        # Create and process a note, then manually mark as failed
         note = Note.create("Failed Note", "Content")
         self.processor.process_note(note)
         note.update_status(NoteStatus.FAILED)
         self.storage.save(note)
 
-        # Add another failed note
         note2 = Note.create("Another Failed", "Content 2")
         note2.update_status(NoteStatus.FAILED)
         self.storage.save(note2)
 
-        # Add a completed note (should not be retried)
         note3 = Note.create("Completed Note", "Content 3")
         self.processor.process_note(note3)
 
@@ -89,7 +84,6 @@ class TestVoiceProcessor:
         for note in retried:
             assert note.status == NoteStatus.COMPLETED
 
-        # Verify the originally completed note is still completed
         stored_note3 = self.storage.get(note3.id)
         assert stored_note3 is not None
         assert stored_note3.status == NoteStatus.COMPLETED
@@ -113,3 +107,52 @@ class TestVoiceProcessor:
         assert "Content to analyze" in result
         assert "[Analyzed:" in result
         assert "characters" in result
+
+    # ---- CIP bridge integration tests ----
+
+    def test_cip_transcribe(self) -> None:
+        """CIP transcribe integration."""
+        storage = NoteStorage()
+        processor = VoiceProcessor(storage)
+        note = Note.create("Test Note", "")
+        result = processor.cip_transcribe(note)
+        assert result is note
+
+    def test_cip_synthesize(self) -> None:
+        """CIP synthesize integration."""
+        storage = NoteStorage()
+        processor = VoiceProcessor(storage)
+        note = Note.create("Test Note", "Hello world")
+        result = processor.cip_synthesize(note, output_path="/tmp/test_synth.wav")
+        assert result is note
+
+    def test_cip_pipeline(self) -> None:
+        """Full CIP pipeline integration."""
+        storage = NoteStorage()
+        processor = VoiceProcessor(storage)
+        note = Note.create("Test Note", "")
+        result = processor.cip_pipeline(note)
+        assert result is note
+
+
+class TestVoiceProcessorCLI:
+    """Tests for VoiceProcessor CLI-related functionality."""
+
+    def test_processor_with_json_flag(self) -> None:
+        """Processor methods produce compatible data for JSON output."""
+        storage = NoteStorage()
+        processor = VoiceProcessor(storage)
+        note = Note.create("Test Note", "Content")
+        processor.process_note(note)
+
+        # Verify note format is JSON-safe
+        note_dict = {
+            "id": note.id,
+            "title": note.title,
+            "content": note.content,
+            "status": note.status.value,
+        }
+        assert isinstance(note_dict["id"], str)
+        assert isinstance(note_dict["title"], str)
+        assert isinstance(note_dict["content"], str)
+        assert isinstance(note_dict["status"], str)

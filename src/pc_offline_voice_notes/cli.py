@@ -7,7 +7,7 @@ import json
 import sys
 
 from .models import Note
-from .storage import NoteStorage
+from .storage import NoteStorage, SqliteNoteStorage
 
 
 def _format_note_json(note: Note) -> dict:
@@ -177,7 +177,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.print_help()
         return 0
 
-    storage = NoteStorage()
+    # Use a persistent SQLite database so notes persist across CLI invocations
+    storage = SqliteNoteStorage("/tmp/pc-notes.db")
 
     cmd_map = {
         "list": lambda: _run_list(args, storage),
